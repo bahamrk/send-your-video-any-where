@@ -1,0 +1,78 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Send Your Video Any Where</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 70% 0,#310910,transparent 55%),#09090b;color:#fafafa;font:16px/1.6 Tahoma,Arial;margin:0;min-height:100vh}
+main{width:min(94%,850px);margin:auto;padding:4vh 0}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer{font:bold 12px monospace;letter-spacing:2px;padding:18px 0;color:#bbb}header{border-bottom:1px solid #ffffff21}b,i{color:#ff344e}h1{font-size:clamp(30px,5vw,52px);margin:5vh 0 2vh;letter-spacing:-1px}
+section{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;padding:22px;border-radius:24px;background:#141416;border:1px solid #ffffff18}
+#drop{background:repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 10px),#0b0b0d;border:1px dashed #75303c;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:280px;overflow:hidden;padding:18px;overflow-wrap:anywhere}
+button,input,a,#drop{border-radius:13px;font:inherit;color:inherit;cursor:pointer}button,input,a{background:#1f1f23;border:1px solid #39393e;padding:11px;width:100%}button:hover,#drop:hover{border-color:#ff344e}
+svg{margin:18px;filter:drop-shadow(0 0 16px #ff183866)}small,p{color:#bbb}video{width:100%;max-height:240px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 18px}
+button[aria-pressed=true]{background:#360e16;border-color:#ff344e}small{display:block;font:13px/2 monospace}
+input[type=checkbox]{width:auto;accent-color:#fc1539}#go,a{background:#e51033;border:0;font-weight:bold;margin-top:16px;text-decoration:none;text-align:center}a{display:block}button:disabled{opacity:.55}#status{margin:10px 0 0;font-size:14px}form{min-width:0}fieldset{padding:0;border:0;margin:0;min-width:0}[hidden]{display:none}
+@media(max-width:660px){section{grid-template-columns:1fr;padding:14px}#drop{min-height:185px}header,footer{letter-spacing:0}}
+</style>
+<main><header dir="ltr"><strong><b>◢◢</b> Send Your Video Any Where</strong><span>LOCAL / 01</span></header>
+<h1>فيديو أصغر<b>.</b> جاهز للإرسال</h1>
+<section><button id="drop"><svg width="88" height="72" viewBox="0 0 88 72" fill="none" stroke="#ff304a" stroke-width="4"><path d="M4 5v18h18M4 23 26 1M84 67V49H66m18 0L62 71"/><path fill="#ff304a" d="M36 23v26l22-13z"/></svg><video muted playsinline hidden></video><strong id="name">اسحب الفيديو هون أو اضغط لاختياره</strong><small id="meta">MP4 · MOV · MKV · WEBM</small></button>
+<input hidden type="file" accept="video/*,.mkv" id="file">
+<form><fieldset><strong>وين بدك تبعثه؟</strong>
+<div id="choices"><button type="button" value="16" aria-pressed="true">واتساب<small>16 MB</small></button><button type="button" value="10">Discord<small>10 MB</small></button><button type="button" value="20">البريد<small>20 MB</small></button><button type="button" value="0">مخصّص<small>Custom</small></button></div>
+<label class="row">الحد الأقصى <span dir="ltr">MB</span><input style="width:40%" dir="ltr" id="size" required type="number" min=".1" max="2000" step=".01" value="16"></label>
+<label><input type="checkbox" id="mute"> حذف الصوت</label>
+<button id="go" disabled>اضغط الفيديو</button></fieldset>
+<p role="status" id="status">المعالجة على جهازك فقط</p><a hidden>تنزيل الفيديو</a></form></section>
+<footer dir="ltr">BY BAHA KHALIL <span>H.264 / MP4</span></footer></main>
+<script>
+const $=s=>document.querySelector(s), drop=$('#drop'), size=$('#size'), msg=$('#status'), link=$('a'), preview=$('video'), buttons=document.querySelectorAll('#choices button')
+let file
+function reset(){
+ if(link.href) URL.revokeObjectURL(link.href)
+ link.hidden=true
+ msg.textContent='المعالجة على جهازك فقط'
+ for(const b of buttons)b.setAttribute('aria-pressed',+b.value===+size.value||(!+b.value&&![16,10,20].includes(+size.value)))
+}
+function select(f){
+ if(!f||drop.disabled)return
+ reset()
+ file=f
+ if(preview.src)URL.revokeObjectURL(preview.src)
+ preview.hidden=true
+ preview.onloadeddata=()=>preview.hidden=false
+ preview.src=URL.createObjectURL(f)
+ $('svg').hidden=true
+ $('svg').style.display='none'
+ $('#name').textContent=f.name
+ $('#meta').textContent=(f.size/1e6).toFixed(2)+' MB'
+ $('#go').disabled=false
+}
+drop.onclick=()=>$('#file').click()
+$('#file').onchange=e=>select(e.target.files[0])
+drop.ondragover=e=>e.preventDefault()
+drop.ondrop=e=>{e.preventDefault();select(e.dataTransfer.files[0])}
+for(const b of buttons)b.onclick=()=>{size.value=+b.value||'';reset();if(!+b.value)size.focus()}
+size.oninput=$('#mute').onchange=reset
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ reset()
+ const limit=Math.round(+size.value*1e6), mute=$('#mute').checked
+ if(file.size<=limit&&!mute){msg.textContent='الفيديو ضمن الحد أصلاً، تقدر تبعثه كما هو.';return}
+ $('fieldset').disabled=drop.disabled=true
+ const start=Date.now(), tick=()=>msg.textContent='جارٍ الضغط والتحقق من الحجم… '+Math.floor((Date.now()-start)/1000)+' ث'
+ tick()
+ const timer=setInterval(tick,1000)
+ try{
+ const res=await fetch('/encode',{method:'POST',body:file,headers:{'X-Key':'__TOKEN__',Limit:limit,Mute:+mute}})
+ if(!res.ok)throw Error(res.status===422?await res.text():'تأكد أن البرنامج يعمل وأنه لا يعالج ملفاً آخر.')
+ const blob=await res.blob()
+ if(!blob.size||blob.size>limit)throw Error('تعذّر التحقق من الحجم')
+ link.href=URL.createObjectURL(blob)
+ link.download=file.name.replace(/\.[^.]+$/,'')+'-send.mp4'
+ link.hidden=false
+ msg.textContent='جاهز للتنزيل · '+(blob.size/1e6).toFixed(2)+' MB'
+ }catch(err){msg.textContent=err.message}
+ finally{clearInterval(timer);$('fieldset').disabled=drop.disabled=false}
+}
+</script></html>
